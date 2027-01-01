@@ -6,6 +6,7 @@ const allTodos = require('../mock-data/all-todos.json');
 
 TodoModel.create = jest.fn()
 TodoModel.find = jest.fn()
+TodoModel.findById = jest.fn()
 
 let req, res, next
 beforeEach(() => { 
@@ -42,7 +43,6 @@ describe('TodoController.createTodo', () => {
         const errorMessage = { message: "Done property missing" };
         TodoModel.create.mockRejectedValue(errorMessage);
         await TodoController.createTodo(req, res, next);
-        expect(next).toBeCalledWith(errorMessage);
         expect(next).toHaveBeenCalledWith(errorMessage);
     })
 })
@@ -62,7 +62,47 @@ describe('TodoController.getTodos', () => {
         expect(res._isEndCalled()).toBeTruthy();
         expect(res._getJSONData()).toStrictEqual(allTodos);
     })
-    it('should handle errors in getTodos', async () => {
-        // add error handling
+    it('should pass getTodos errors to next', async () => {
+        const error = new Error('Database query failed');
+        TodoModel.find.mockRejectedValue(error);
+
+        await TodoController.getTodos(req, res, next);
+
+        expect(next).toHaveBeenCalledWith(error);
+    })
+})
+
+describe('TodoController.getTodoById', () => {
+    it('should have a getTodoById function', () => {
+        expect(typeof TodoController.getTodoById).toBe('function');
+    })
+    it('should call TodoModel.findById with route parameters', async () => {
+        req.params.todoId = "6b3640d4c1c51f04aa4b5002";
+        await TodoController.getTodoById(req, res, next);
+        expect(TodoModel.findById).toHaveBeenCalledWith("6b3640d4c1c51f04aa4b5002");
+    })
+    it('should return status code 200 and the todo as JSON', async () => {
+        const todoId = "6b3640d4c1c51f04aa4b5002";
+        req.params.todoId = todoId;
+        TodoModel.findById.mockReturnValue(newTodo);
+
+        await TodoController.getTodoById(req, res, next);
+
+        expect(res.statusCode).toBe(200);
+        expect(res._isEndCalled()).toBeTruthy();
+        expect(res._getJSONData()).toStrictEqual(newTodo);
+    })
+    it('should handle errors', async () => {
+        const errorMessage = { message: "Error finding todo" };
+        const rejectedPromise = Promise.reject(errorMessage);
+        TodoModel.findById.mockReturnValue(rejectedPromise);
+        await TodoController.getTodoById(req, res, next);
+        expect(next).toHaveBeenCalledWith(errorMessage);
+    })
+    it('should return 404 when item doesnt exist', async () => {
+        TodoModel.findById.mockReturnValue(null);
+        await TodoController.getTodoById(req, res, next);
+        expect(res.statusCode).toBe(404);
+        expect(res._isEndCalled()).toBeTruthy();
     })
 })
