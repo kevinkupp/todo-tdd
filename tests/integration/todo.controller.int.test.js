@@ -64,4 +64,16 @@ describe(endpointUrl, () => {
             .send(testData);
         expect(res.statusCode).toBe(404);
     })
+    it('DELETE ' + endpointUrl + ':todoId', async () => {
+        const res = await request(app).delete(endpointUrl + newTodoId);
+
+        expect(res.statusCode).toBe(200);
+        expect(res.body.title).toBe(testData.title);
+        expect(res.body.done).toBe(testData.done);
+    })
+    it('should return 404 on DELETE ' + endpointUrl + ':todoId', async () => {
+        const res = await request(app).delete(endpointUrl + nonExistingTodoId);
+
+        expect(res.statusCode).toBe(404);
+    })
 })
